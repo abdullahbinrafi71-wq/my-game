@@ -77,6 +77,24 @@ body.ingarage .hud,body.ingarage #mm,body.ingarage .btn{display:none!important}
 #admmsg{margin:6px 0;color:#7dff9b;word-break:break-all;min-height:18px}
 .rdm{margin-top:8px}.rdm input{width:62%;display:inline-block;box-sizing:border-box;padding:7px;font-size:14px;border-radius:6px;border:0;text-transform:uppercase}
 .rdm button{padding:7px 10px;border:0;border-radius:6px;background:#ffd21f;font-weight:bold}
+
+#lobby{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;background:#0008;font-family:"Courier New",monospace;color:#1c1c28}
+#lobby.open{display:flex}
+#mpmenu{position:fixed;inset:0;z-index:26;display:none;align-items:center;justify-content:center;background:#0008;font-family:"Courier New",monospace;color:#1c1c28}
+#mpmenu.open{display:flex}
+#mpbtn{width:100%;font:900 22px Arial Black,Impact,sans-serif;padding:14px;border:4px solid #1c1c28;border-radius:14px;background:#ff4fa3;color:#fff;box-shadow:4px 4px 0 #1c1c28;cursor:pointer;margin-bottom:12px;letter-spacing:1px}
+#hostbtn{background:#2ecc71!important;width:100%}
+#lbox{background:#f4f1ea;border:4px solid #1c1c28;border-radius:16px;padding:18px 20px;width:min(92vw,400px);max-height:92vh;overflow:auto;box-shadow:6px 6px 0 #1c1c28}
+#lcode{font:900 54px "Courier New",monospace;letter-spacing:8px;text-align:center;margin:6px 0;color:#e8262b}
+#lhint{font-size:12px;text-align:center;opacity:.7;margin-bottom:10px}
+.lp{display:flex;align-items:center;gap:8px;font-weight:bold;font-size:16px;padding:6px 8px;border:2px solid #1c1c28;border-radius:10px;margin:5px 0;background:#fff}
+.lp i{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid #1c1c28}
+.lp small{margin-left:auto;opacity:.6}
+#lbox button,.onl button{font:bold 16px "Courier New",monospace;padding:10px 14px;border:3px solid #1c1c28;border-radius:12px;background:#ffd21f;color:#1c1c28;cursor:pointer;box-shadow:3px 3px 0 #1c1c28;margin:6px 6px 0 0}
+#lstart{background:#2ecc71!important}
+#lwait{font-size:14px;margin-top:8px;font-weight:bold}
+.onl{margin-bottom:6px}.onl input{width:90px;box-sizing:border-box;font:bold 20px "Courier New",monospace;text-transform:uppercase;padding:8px;border:3px solid #1c1c28;border-radius:10px;letter-spacing:3px;text-align:center}
+#onmsg{font-size:13px;font-weight:bold;margin-top:6px;color:#c0262b;min-height:16px}
 </style>
 </head>
 <body>
@@ -92,7 +110,7 @@ body.ingarage .hud,body.ingarage #mm,body.ingarage .btn{display:none!important}
 <div id="welcome"><div class="wh">HI, WELCOME TO</div><div class="wt">BLOXITY STREET</div><div class="wn" id="wname"></div><button id="wplay">▶ PLAY</button></div>
 <div id="garage"><div id="gstage"><div class="gbrand"><div class="gtag">GARAGE</div><div class="gtitle">BLOXITY STREET</div><div class="gcoins" id="gcoins"></div></div></div>
 <div id="gpanel">
-<div class="ptitle">YOUR RIDE</div><div class="psub">SET UP YOUR RIDE - SAVED ON THIS DEVICE</div>
+<button id="mpbtn">👥 MULTIPLAYER</button><div class="ptitle">YOUR RIDE</div><div class="psub">SET UP YOUR RIDE - SAVED ON THIS DEVICE</div>
 <div class="plabel">NAME</div><input id="gname" maxlength="12" autocomplete="off" spellcheck="false">
 <div class="plabel">MAP</div><div class="chips" id="maplist"></div>
 <div class="plabel">VEHICLE</div><div class="chips" id="carlist"></div>
@@ -100,11 +118,15 @@ body.ingarage .hud,body.ingarage #mm,body.ingarage .btn{display:none!important}
 <div class="plabel">BODY COLOR</div><div class="swatches" id="swlist"></div>
 <div class="plabel">UPGRADES</div><div id="upglist"></div>
 <div class="plabel">REDEEM GIFT CODE</div><div class="rdm"><input id="rdmin" maxlength="20" autocomplete="off" spellcheck="false" placeholder="BX-XXXX-XXXX-XXX"> <button id="rdbtn">REDEEM</button><div id="rdmsg" style="margin-top:4px;font-size:13px"></div></div>
+<div class="plabel">MODE</div><div class="chips" id="modelist"></div>
 <div class="racewrap"><button id="racebtn">RACE ▶</button></div>
 </div></div>
+<div id="mpmenu"><div id="lbox"><div class="ptitle">MULTIPLAYER</div><div class="psub">PLAY ONLINE WITH FRIENDS (UP TO 5)</div><button id="hostbtn">HOST ROOM</button><div class="plabel">OR JOIN A FRIEND</div><div class="onl"><input id="joincode" maxlength="5" autocomplete="off" spellcheck="false" placeholder="CODE"><button id="joinbtn">JOIN</button></div><div id="onmsg"></div><button id="mpback">BACK</button></div></div>
+<div id="lobby"><div id="lbox"><div class="ptitle">ONLINE ROOM</div><div id="lcode"></div><div id="lhint">Friends: open the game, type this code in JOIN</div><div id="lplayers"></div><div id="lopts"></div><div id="lwait"></div><button id="lstart">START ▶</button><button id="lleave">LEAVE</button></div></div>
 <button id="admbtn">🔒 ADMIN</button>
 <div id="adm"><div id="admbox"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
 <script>
 (function(){
 var LAPS=3, NAI=5, W=9; // W = road half width
@@ -338,10 +360,13 @@ function Car(color,isPlayer,idx){
   this.v=0;this.h=0;this.vx=0;this.vz=0;this.x=0;this.z=0;
   this.near=0;this.lap=0;this.prog=0;this.finished=false;this.finishT=0;
   this.maxv=isPlayer?62:(46+Math.random()*10);
-  this.lane=rnd(-W*.55,W*.55);this.laneT=0;
+  this.lane=rnd(-W*.55,W*.55);this.laneT=0;this.remote=false;
 }
 var player=new Car(0xe8262b,true,0);cars.push(player);
 for(var i=0;i<NAI;i++)cars.push(new Car(aiCols[i],false,i+1));
+var gameMode='race';
+function clearCars(){cars.forEach(function(c){if(c!==player)scene.remove(c.mesh);});cars.length=0;cars.push(player);}
+function soloSetup(){clearCars();if(gameMode==='race')for(var i=0;i<NAI;i++)cars.push(new Car(aiCols[i],false,i+1));}
 
 var state='count',countT=3.9,raceT=0;
 function resetRace(){
@@ -356,6 +381,7 @@ function resetRace(){
   });
   state='count';countT=3.9;raceT=0;
   document.getElementById('msg').innerHTML='';
+  if(gameMode==='free'){state='race';countT=0;}
 }
 resetRace();
 
@@ -587,6 +613,7 @@ function placeShowCam(){
   sCam.position.set(mob?15:15,mob?8:7,mob?23:19);sCam.lookAt(0,1.6,0);
 }
 function renderGarage(){
+  renderMode();
   document.getElementById('gcoins').textContent='Coins: '+save.coins+' 🪙';
   var ml=document.getElementById('maplist');ml.innerHTML='';
   MAPS.forEach(function(d){var ch=document.createElement('button');ch.className='chip'+(d.id===curMap?' sel':'');ch.textContent=d.name;ch.onclick=function(){save.map=d.id;persist();applyMap(d.id);renderGarage();};ml.appendChild(ch);});
@@ -634,15 +661,168 @@ var gname=document.getElementById('gname');
 gname.addEventListener('input',function(){save.name=(gname.value||'').toUpperCase().slice(0,12)||'PLAYER';persist();buildShowCar();});
 gname.addEventListener('keydown',function(e){e.stopPropagation();});
 function openGarage(){previewIdx=save.car;gname.value=save.name==='PLAYER'?'':save.name;gname.placeholder='PLAYER';buildShowCar();renderGarage();elGarage.classList.add('open');document.body.classList.add('ingarage');state='garage';placeShowCam();}
-function closeGarage(){elGarage.classList.remove('open');document.body.classList.remove('ingarage');resetRace();}
+function closeGarage(){elGarage.classList.remove('open');document.body.classList.remove('ingarage');if(online)leaveRoom(true);soloSetup();resetRace();}
 document.getElementById('racebtn').onclick=closeGarage;
 applyPlayer();
 (function(){var w=document.getElementById('welcome'),n=(save.name&&save.name!=='PLAYER')?save.name:'';document.getElementById('wname').textContent=n?'Hi '+n+'!':'';var go=function(){w.classList.add('hide');};document.getElementById('wplay').onclick=go;w.addEventListener('touchend',function(e){if(e.target.id==='wplay'){e.preventDefault();go();}});})();
 openGarage();
 
+// ===== ONLINE (peer to peer, up to 5 players) =====
+var online=null,MAXP=5,ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+var ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]};
+var elLobby=document.getElementById('lobby'),elOnMsg=document.getElementById('onmsg');
+function onMsg(t){elOnMsg.textContent=t||'';}
+function myInfo(){return {name:save.name||'PLAYER',style:CAR_DEFS[save.car].style,color:colorOf(save.car)};}
+function mapName(id){return MAPS.filter(function(m){return m.id===id;})[0].name;}
+function renderMode(){
+  var ml=document.getElementById('modelist');if(!ml)return;ml.innerHTML='';
+  [['race','RACE'],['free','FREE MODE']].forEach(function(m){var ch=document.createElement('button');ch.className='chip'+(gameMode===m[0]?' sel':'');ch.textContent=m[1];ch.onclick=function(){gameMode=m[0];renderGarage();};ml.appendChild(ch);});
+  document.getElementById('racebtn').textContent=gameMode==='free'?'FREE DRIVE ▶':'RACE ▶';
+}
+function sendAll(o,exceptId){if(!online)return;for(var id in online.conns){if(id!==exceptId&&online.conns[id].open)online.conns[id].send(o);}}
+function lobbyMsg(){return {t:'lobby',order:online.order,players:online.players,mode:gameMode,map:curMap};}
+function broadcastLobby(){if(online&&online.isHost){sendAll(lobbyMsg());showLobby();}}
+function showLobby(){
+  if(!online)return;
+  document.getElementById('mpmenu').classList.remove('open');
+  elGarage.classList.remove('open');document.body.classList.add('ingarage');state='garage';placeShowCam();
+  elLobby.classList.add('open');
+  document.getElementById('lcode').textContent=online.code;
+  var lp=document.getElementById('lplayers');lp.innerHTML='';
+  online.order.forEach(function(id,i){var p=online.players[id]||{name:'?',color:0x888888};
+    var d=document.createElement('div');d.className='lp';d.innerHTML='<i style="background:'+hexs(p.color)+'"></i>'+(p.name||'PLAYER').replace(/[<>&]/g,'')+'<small>'+(i===0?'HOST':'')+(id===online.myId?(i===0?' · YOU':'YOU'):'')+'</small>';lp.appendChild(d);});
+  var lo=document.getElementById('lopts');lo.innerHTML='';
+  var mb=document.createElement('button'),pb=document.createElement('button');
+  mb.textContent='MODE: '+(gameMode==='free'?'FREE':'RACE');pb.textContent='MAP: '+mapName(curMap);
+  if(online.isHost){
+    mb.onclick=function(){gameMode=gameMode==='race'?'free':'race';broadcastLobby();};
+    pb.onclick=function(){var i=0;MAPS.forEach(function(m,k){if(m.id===curMap)i=k;});applyMap(MAPS[(i+1)%MAPS.length].id);broadcastLobby();};
+  }else{mb.disabled=pb.disabled=true;mb.style.opacity=pb.style.opacity=.7;}
+  lo.appendChild(mb);lo.appendChild(pb);
+  var st=document.getElementById('lstart');st.style.display=online.isHost?'inline-block':'none';
+  st.disabled=online.order.length<1;
+  document.getElementById('lwait').textContent=online.isHost?(online.order.length+'/'+MAXP+' players. Press START when everyone has joined.'):'Waiting for the host to start... ('+online.order.length+'/'+MAXP+')';
+}
+function hideLobby(){elLobby.classList.remove('open');}
+function leaveRoom(silent){
+  var o=online;online=null;
+  if(o){try{for(var id in o.conns)o.conns[id].close();}catch(e){}try{if(o.hostConn)o.hostConn.close();}catch(e){}try{o.peer.destroy();}catch(e){}}
+  hideLobby();applyMap(save.map||'classic');
+  if(!silent){soloSetup();openGarage();}
+}
+function failOnline(t){var o=online;if(o){online=null;try{o.peer.destroy();}catch(e){}}hideLobby();applyMap(save.map||'classic');if(!elGarage.classList.contains('open')){soloSetup();openGarage();}onMsg(t);}
+function newCode(){var c='';for(var i=0;i<5;i++)c+=ALPH[Math.floor(Math.random()*ALPH.length)];return c;}
+function mkRemote(id){
+  var p=online.players[id]||{style:0,color:0x888888,name:'?'};
+  var c=new Car(p.color,false,0);scene.remove(c.mesh);
+  c.mesh=makeCar(p.color,p.style);scene.add(c.mesh);c.remote=true;c.rid=id;
+  var cv=document.createElement('canvas');cv.width=256;cv.height=64;var x=cv.getContext('2d');
+  x.font='bold 34px Arial';x.textAlign='center';x.lineWidth=7;x.strokeStyle='#000a';x.fillStyle='#fff';
+  var nm=(p.name||'PLAYER').toUpperCase().slice(0,12);x.strokeText(nm,128,42);x.fillText(nm,128,42);
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));
+  sp.scale.set(8,2,1);sp.position.y=4.2;c.mesh.add(sp);
+  c.tx=0;c.tz=0;c.th=0;c.got=false;
+  return c;
+}
+function startRace(m){
+  if(!online)return;
+  gameMode=m.mode;applyMap(m.map);
+  clearCars();cars.length=0;
+  m.order.forEach(function(id){if(id===online.myId)cars.push(player);else{var c=mkRemote(id);online.remotes[id]=c;cars.push(c);}});
+  if(cars.indexOf(player)<0)cars.push(player);
+  hideLobby();elGarage.classList.remove('open');document.body.classList.remove('ingarage');
+  resetRace();
+  cars.forEach(function(c){if(c.remote){c.tx=c.x;c.tz=c.z;c.th=c.h;}});
+}
+function remoteStep(c,dt){
+  if(!c.got)return;
+  c.tx+=c.vx*dt;c.tz+=c.vz*dt;
+  var k=Math.min(1,dt*12);c.x+=(c.tx-c.x)*k;c.z+=(c.tz-c.z)*k;
+  var d=c.th-c.h;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;c.h+=d*k;
+}
+function onState(d){
+  if(!online)return;var c=online.remotes[d.id];if(!c)return;
+  if(!c.got){c.x=d.x;c.z=d.z;c.h=d.h;c.got=true;}
+  c.tx=d.x;c.tz=d.z;c.th=d.h;c.v=d.v;c.vx=d.vx;c.vz=d.vz;c.prog=d.prog;c.lap=d.lap;c.finished=!!d.fin;c.finishT=d.ft;c.drift=!!d.dr;
+}
+var lastSend=0;
+function netTick(now){
+  if(!online||now-lastSend<50)return;
+  if(state!=='race'&&state!=='count'&&state!=='done')return;
+  lastSend=now;
+  var o={t:'s',id:online.myId,x:player.x,z:player.z,h:player.h,v:player.v,vx:player.vx,vz:player.vz,prog:player.prog,lap:player.lap,fin:player.finished,ft:player.finishT,dr:player.drift};
+  if(online.isHost)sendAll(o);else if(online.hostConn&&online.hostConn.open)online.hostConn.send(o);
+}
+function mkPeer(id){
+  if(typeof Peer==='undefined'){onMsg('Online play needs internet. Reload the page and try again.');return null;}
+  return new Peer(id,{config:ICE,debug:0});
+}
+function hostRoom(tries){
+  tries=tries||0;onMsg('Creating room...');
+  var code=newCode(),peer=mkPeer('bloxity-'+code);if(!peer)return;
+  var o={isHost:true,code:code,peer:peer,conns:{},players:{},order:[],remotes:{}};online=o;
+  peer.on('open',function(id){o.myId=id;o.players[id]=myInfo();o.order=[id];onMsg('');showLobby();});
+  peer.on('error',function(e){
+    if(online!==o)return;
+    if(e.type==='unavailable-id'&&tries<5){online=null;try{peer.destroy();}catch(x){}hostRoom(tries+1);return;}
+    failOnline('Could not create room ('+e.type+'). Check internet and try again.');
+  });
+  peer.on('disconnected',function(){try{peer.reconnect();}catch(e){}});
+  peer.on('connection',function(conn){
+    conn.on('data',function(d){
+      if(online!==o||!d)return;
+      if(d.t==='hi'){
+        if(o.order.length>=MAXP){conn.send({t:'full'});setTimeout(function(){conn.close();},300);return;}
+        o.conns[conn.peer]=conn;o.players[conn.peer]=d.info;if(o.order.indexOf(conn.peer)<0)o.order.push(conn.peer);
+        broadcastLobby();
+      }else if(d.t==='s'){d.id=conn.peer;onState(d);sendAll(d,conn.peer);}
+    });
+    var gone=function(){
+      if(online!==o||!o.conns[conn.peer])return;
+      delete o.conns[conn.peer];delete o.players[conn.peer];o.order=o.order.filter(function(i){return i!==conn.peer;});
+      var rc=o.remotes[conn.peer];if(rc){var k=cars.indexOf(rc);if(k>=0)cars.splice(k,1);scene.remove(rc.mesh);delete o.remotes[conn.peer];}
+      broadcastLobby();
+    };
+    conn.on('close',gone);conn.on('error',gone);
+  });
+}
+function joinRoom(code){
+  code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length!==5){onMsg('Type the 5 letter room code');return;}
+  onMsg('Joining...');
+  var peer=mkPeer();if(!peer)return;
+  var o={isHost:false,code:code,peer:peer,conns:{},players:{},order:[],remotes:{}};online=o;
+  var to=setTimeout(function(){if(online===o&&!o.hostConn)failOnline('Room not found. Check the code and try again.');},12000);
+  peer.on('open',function(id){
+    o.myId=id;
+    var conn=peer.connect('bloxity-'+code,{reliable:true});o.hostConn=conn;
+    conn.on('open',function(){clearTimeout(to);conn.send({t:'hi',info:myInfo()});});
+    conn.on('data',function(d){
+      if(online!==o||!d)return;
+      if(d.t==='lobby'){o.order=d.order;o.players=d.players;gameMode=d.mode;applyMap(d.map);if(state==='garage')showLobby();}
+      else if(d.t==='start'){startRace(d);}
+      else if(d.t==='s'){onState(d);}
+      else if(d.t==='full'){failOnline('Room is full (max 5 players).');}
+    });
+    conn.on('close',function(){if(online===o)failOnline('The host left the room.');});
+  });
+  peer.on('error',function(e){if(online!==o)return;clearTimeout(to);failOnline(e.type==='peer-unavailable'?'Room not found. Check the code and try again.':'Could not join ('+e.type+').');});
+}
+document.getElementById('mpbtn').onclick=function(){onMsg('');document.getElementById('mpmenu').classList.add('open');};
+document.getElementById('mpback').onclick=function(){document.getElementById('mpmenu').classList.remove('open');};
+document.getElementById('hostbtn').onclick=function(){hostRoom();};
+document.getElementById('joinbtn').onclick=function(){joinRoom(document.getElementById('joincode').value);};
+document.getElementById('joincode').addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter')joinRoom(this.value);});
+document.getElementById('lleave').onclick=function(){leaveRoom();};
+document.getElementById('lstart').onclick=function(){
+  if(!online||!online.isHost)return;
+  var m={t:'start',mode:gameMode,map:curMap,order:online.order.slice()};
+  sendAll(m);startRace(m);
+};
+
 // input
 var keys={},touch={l:0,r:0,d:0,b:0};
-addEventListener('keydown',function(e){if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=1;if(e.code==='KeyR')resetRace();if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.code)>=0)e.preventDefault();});
+addEventListener('keydown',function(e){if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=1;if(e.code==='KeyR'&&!online)resetRace();if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.code)>=0)e.preventDefault();});
 addEventListener('keyup',function(e){if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=0;});
 function bindBtn(id,k){
   var el=document.getElementById(id);
@@ -653,8 +833,8 @@ function bindBtn(id,k){
 }
 bindBtn('bl','l');bindBtn('br','r');bindBtn('bd','d');bindBtn('bb','b');
 if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
-canvas.addEventListener('touchstart',function(){if(state==='done')resetRace();});
-canvas.addEventListener('click',function(){if(state==='done')resetRace();});
+canvas.addEventListener('touchstart',function(){if(state==='done'&&!online)resetRace();});
+canvas.addEventListener('click',function(){if(state==='done'&&!online)resetRace();});
 
 function nearest(c){
   var best=1e18,bi=c.near;
@@ -666,6 +846,7 @@ function nearest(c){
 }
 
 function update(c,dt){
+  if(c.remote){remoteStep(c,dt);return;}
   var steer=0,gas=1,brake=0,drift=false;
   if(c.isPlayer){
     steer=(keys.KeyD||keys.ArrowRight||touch.r?1:0)-(keys.KeyA||keys.ArrowLeft||touch.l?1:0);
@@ -714,7 +895,7 @@ function update(c,dt){
   if(di<-N/2)c.lap++;else if(di>N/2)c.lap--;
   c.lastIdx=info.i;
   c.prog=c.lap+info.i/N;
-  if(!c.finished&&c.prog>=LAPS){c.finished=true;c.finishT=raceT;}
+  if(gameMode==='race'&&!c.finished&&c.prog>=LAPS){c.finished=true;c.finishT=raceT;}
 }
 // fix steering direction: right key should turn right. With h=atan2(x,z) facing +z, right (from behind) is -x, so h decreases for right turn.
 var _upd=update;
@@ -727,9 +908,10 @@ function collide(){
   for(var i=0;i<cars.length;i++)for(var j=i+1;j<cars.length;j++){
     var a=cars[i],b=cars[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.sqrt(dx*dx+dz*dz);
     if(d<3.2&&d>0.01){
-      var o=(3.2-d)/2,nx=dx/d,nz=dz/d;
-      a.x-=nx*o;a.z-=nz*o;b.x+=nx*o;b.z+=nz*o;
-      var av=Math.min(a.v,b.v);a.v*=.985;b.v*=.985;
+      if(a.remote&&b.remote)continue;
+      var ov=3.2-d,nx=dx/d,nz=dz/d,pa=a.remote?0:(b.remote?1:.5),pb=b.remote?0:(a.remote?1:.5);
+      a.x-=nx*ov*pa;a.z-=nz*ov*pa;b.x+=nx*ov*pb;b.z+=nz*ov*pb;
+      if(!a.remote)a.v*=.985;if(!b.remote)b.v*=.985;
     }
   }
 }
@@ -789,7 +971,7 @@ function frame(now){
   }
   mapT+=dt;mapUpdate(mapT,dt);
   if(state==='race'||state==='done'||state==='count'){
-    if(state==='race'){raceT+=dt;if(elMsg.innerHTML==='GO!'&&raceT>0.8)elMsg.innerHTML='';}
+    if(state==='race'){raceT+=dt;if(elMsg.innerHTML.indexOf('GO!')===0&&raceT>0.8)elMsg.innerHTML='';}
     cars.forEach(function(c){update(c,dt);});
     collide();
   }
@@ -804,8 +986,12 @@ function frame(now){
     var r=rank();
     var reward=[200,150,100,60,40,25][r-1]||25;
     save.coins+=reward;persist();
+    if(online){
+      elMsg.innerHTML='You finished '+ord(r)+', '+(save.name||'PLAYER')+'!<small>+'+reward+' coins 🪙</small><br><button class="msgbtn" id="garagebtn">👥 LOBBY</button>';
+      document.getElementById('garagebtn').onclick=function(){showLobby();};
+    }else{
     elMsg.innerHTML='You finished '+ord(r)+', '+(save.name||'PLAYER')+'!<small>+'+reward+' coins 🪙 &nbsp; Tap or press R to race again</small><br><button class="msgbtn" id="garagebtn">🏠 GARAGE</button>';
-    document.getElementById('garagebtn').onclick=function(){openGarage();};
+    document.getElementById('garagebtn').onclick=function(){openGarage();};}
     elMsg.style.pointerEvents='none';}
   // camera
   var fx=Math.sin(player.h),fz=Math.cos(player.h);
@@ -819,14 +1005,16 @@ function frame(now){
   sun.position.set(player.x+80,150,player.z+60);sun.target.position.set(player.x,0,player.z);
   // hud
   var rk=rank();
-  elPos.innerHTML=rk+'<small>/'+cars.length+'</small>';
-  elLap.textContent='Lap '+Math.min(LAPS,Math.max(1,Math.floor(player.prog)+1))+'/'+LAPS;
+  if(gameMode==='free'){elPos.innerHTML='';elLap.textContent='FREE MODE'+(online?' - '+cars.length+' players':'');}
+  else{elPos.innerHTML=rk+'<small>/'+cars.length+'</small>';
+  elLap.textContent='Lap '+Math.min(LAPS,Math.max(1,Math.floor(player.prog)+1))+'/'+LAPS;}
+  netTick(now);
   elSpd.innerHTML=Math.round(player.v*3.2)+'<small> km/h</small>';
   renderer.render(scene,camera);
   drawMap();
 }
 requestAnimationFrame(frame);
-window.__dbg={cars:cars,keys:keys};
+window.__dbg={cars:cars,keys:keys,get state(){return state;},get online(){return online;},player:player,S:S,T:T,Nn:Nn,N:N,W:W,startRace:startRace,onState:onState,showLobby:showLobby,setOnline:function(o){online=o;},setMode:function(m){gameMode=m;},applyMap:applyMap};
 
 /* ===== gift codes + hidden admin ===== */
 (function(){
