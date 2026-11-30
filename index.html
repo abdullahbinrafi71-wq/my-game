@@ -1674,9 +1674,72 @@ window.__ban={
   unban:function(p,cb){fetch(FB_URL+'/bans/'+encodeURIComponent(p)+'.json',{method:'DELETE'}).then(function(r){cb(r.ok);}).catch(function(){cb(false);});},
   has:function(){return !!FB_URL;}
 };
+// ---------------- FRIENDS + CHAT (needs FB_URL) ----------------
+var CH={tab:'list',w:null,friends:{},reqs:{},inbox:{},timer:0,poll:0,res:null};
+function chSeen(){try{return JSON.parse(localStorage.getItem('bx_chseen')||'{}');}catch(e){return {};}}
+function chSetSeen(p,t){var s=chSeen();s[p]=t;try{localStorage.setItem('bx_chseen',JSON.stringify(s));}catch(e){}}
+function fj(path,opt){return fetch(FB_URL+path,opt).then(function(r){if(!r.ok)throw 0;return r.json();});}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function carSvg(k,col){var c='#'+('000000'+(col>>>0).toString(16)).slice(-6);var nm=(CAR_DEFS[k]||CAR_DEFS[0]).name;
+  return '<svg width="64" height="34" viewBox="0 0 64 34" style="flex:none"><rect x="6" y="14" width="52" height="11" rx="2" fill="'+c+'" stroke="#111"/><rect x="20" y="6" width="22" height="10" rx="2" fill="'+c+'" stroke="#111"/><rect x="24" y="8" width="14" height="6" fill="#9fd8ff"/><circle cx="16" cy="26" r="6" fill="#222"/><circle cx="48" cy="26" r="6" fill="#222"/></svg>';}
+var chBtn=document.createElement('button');chBtn.id='chbtn';chBtn.innerHTML='\uD83D\uDCAC<span id="chdot" style="display:none;position:absolute;top:-4px;right:-4px;background:#ff4d5e;color:#fff;border-radius:9px;font:bold 11px Arial;padding:1px 5px"></span>';
+chBtn.style.cssText='position:fixed;left:10px;bottom:56px;z-index:9997;width:42px;height:42px;border-radius:21px;border:2px solid #4dd2ff;background:#000a;color:#fff;font-size:20px;cursor:pointer;display:block';
+var chP=document.createElement('div');chP.id='chpanel';
+chP.style.cssText='position:fixed;left:10px;bottom:106px;z-index:9997;width:min(94vw,330px);height:min(60vh,360px);background:#14142a;border:3px solid #4dd2ff;border-radius:12px;color:#fff;font:13px Arial,sans-serif;display:none;flex-direction:column;overflow:hidden';
+document.body.appendChild(chBtn);document.body.appendChild(chP);
+['keydown','keyup','keypress'].forEach(function(t){chP.addEventListener(t,function(e){e.stopPropagation();});});
+function chBadge(){var n=0,s=chSeen();Object.keys(CH.inbox).forEach(function(p){if(CH.friends[p]&&CH.inbox[p]>(s[p]||0))n++;});n+=Object.keys(CH.reqs).length;var d=document.getElementById('chdot');d.style.display=n?'block':'none';d.textContent=n;}
+function chPoll(){if(!FB_URL||!save.pid||isBanned)return;
+  fj('/fr/'+save.pid+'.json').then(function(o){CH.friends=o||{};return fj('/req/'+save.pid+'.json');}).then(function(o){CH.reqs=o||{};return fj('/inbox/'+save.pid+'.json');}).then(function(o){CH.inbox=o||{};chBadge();if(chP.style.display!=='none'&&CH.tab==='list')chRender();}).catch(function(){});}
+function chHead(title,back){return '<div style="display:flex;align-items:center;gap:6px;padding:8px;background:#1f1f3d">'+(back?'<button class="chb" data-a="back">\u25C0</button>':'')+'<b style="flex:1">'+title+'</b><button class="chb" data-a="search" title="Search players">\uD83D\uDD0D</button><button class="chb" data-a="close">\u2715</button></div>';}
+function chBtnCss(){if(document.getElementById('chcss'))return;var s=document.createElement('style');s.id='chcss';s.textContent='#chpanel .chb{background:#2d2d55;color:#fff;border:0;border-radius:6px;padding:5px 9px;font-weight:bold;cursor:pointer}#chpanel .chg{background:#7dff9b;color:#111}#chpanel .chr{background:#ff4d5e}#chpanel input{box-sizing:border-box;font-size:16px;padding:7px;border-radius:6px;border:0;flex:1;min-width:0}.chrow{display:flex;align-items:center;gap:8px;padding:7px 8px;border-bottom:1px solid #2a2a50}';document.head.appendChild(s);}
+function chRender(){chBtnCss();var h='';
+  if(!FB_URL){chP.innerHTML=chHead('Friends')+'<div style="padding:12px">Chat needs the Firebase setup (FB_URL).</div>';return;}
+  if(CH.tab==='list'){
+    h=chHead('\uD83D\uDC65 Friends')+'<div style="flex:1;overflow:auto" id="chlist">';
+    var rq=Object.keys(CH.reqs);if(rq.length){h+='<div style="padding:6px 8px;color:#ffd21f">Friend requests</div>';rq.forEach(function(p){h+='<div class="chrow"><span style="flex:1">'+esc(CH.reqs[p].n)+'</span><button class="chb chg" data-a="acc" data-p="'+p+'">ACCEPT</button><button class="chb chr" data-a="rej" data-p="'+p+'">\u2715</button></div>';});}
+    var fr=Object.keys(CH.friends),s=chSeen();
+    if(!fr.length)h+='<div style="padding:12px;opacity:.8">No friends yet. Tap \uD83D\uDD0D to find a player by name.</div>';
+    fr.forEach(function(p){var un=CH.inbox[p]>(s[p]||0);h+='<div class="chrow" data-a="open" data-p="'+p+'" style="cursor:pointer"><span style="flex:1">'+esc(CH.friends[p].n)+'</span>'+(un?'<span style="background:#ff4d5e;border-radius:9px;padding:1px 7px;font-weight:bold">new</span>':'')+'<span>\u25B6</span></div>';});
+    h+='</div>';
+  }else if(CH.tab==='search'){
+    h=chHead('\uD83D\uDD0D Find a player',1)+'<div style="display:flex;gap:6px;padding:8px"><input id="chq" maxlength="12" placeholder="player name" autocomplete="off"><button class="chb" data-a="dosearch">SEARCH</button></div><div style="flex:1;overflow:auto" id="chres">'+(CH.res||'')+'</div>';
+  }else if(CH.tab==='chat'){
+    var fn=CH.friends[CH.w]?CH.friends[CH.w].n:'?';
+    h=chHead('\uD83D\uDCAC '+esc(fn),1)+'<div id="chmsgs" style="flex:1;overflow:auto;padding:8px"></div><div style="display:flex;gap:6px;padding:8px;background:#1f1f3d"><input id="chin" maxlength="120" placeholder="message" autocomplete="off"><button class="chb chg" data-a="send">SEND</button></div>';
+  }
+  chP.innerHTML=h;
+  var q=document.getElementById('chq');if(q){q.onkeydown=function(e){if(e.key==='Enter')chSearch();};}
+  var ci=document.getElementById('chin');if(ci){ci.onkeydown=function(e){if(e.key==='Enter')chSend();};}
+}
+function chSearch(){var q=document.getElementById('chq').value.trim().toUpperCase(),R=document.getElementById('chres');if(!q)return;R.textContent='Searching...';
+  fj('/players.json').then(function(o){o=o||{};var rows=Object.keys(o).filter(function(p){return p!==save.pid&&o[p]&&typeof o[p].n==='string'&&o[p].n.toUpperCase().indexOf(q)>=0;}).slice(0,8);
+    var h='';rows.forEach(function(p){var v=o[p],k=+v.k||0;var isF=!!CH.friends[p];h+='<div class="chrow">'+carSvg(k,+v.p||(CAR_DEFS[k]||CAR_DEFS[0]).color)+'<div style="flex:1"><b>'+esc(v.n)+'</b><div style="opacity:.8;font-size:11px">'+esc((CAR_DEFS[k]||CAR_DEFS[0]).name)+' \u00B7 '+(+v.c||0)+' coins</div></div>'+(isF?'<span>\u2713 friend</span>':'<button class="chb chg" data-a="add" data-p="'+p+'" data-n="'+esc(v.n)+'">ADD</button>')+'</div>';});
+    CH.res=h||'<div style="padding:10px">No player found with that name. They must have played online once.</div>';R.innerHTML=CH.res;}).catch(function(){R.textContent='Cannot reach server.';});}
+function chLoadMsgs(){if(!CH.w)return;var key=[save.pid,CH.w].sort().join('_');
+  fj('/chat/'+key+'.json?orderBy=%22t%22&limitToLast=40').then(function(o){o=o||{};var L=Object.keys(o).map(function(k){return o[k];}).filter(function(m){return m&&typeof m.m==='string';}).sort(function(a,b){return a.t-b.t;});
+    var box=document.getElementById('chmsgs');if(!box||CH.tab!=='chat')return;var atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-30;
+    box.innerHTML=L.map(function(m){var me=m.f===save.pid;return '<div style="text-align:'+(me?'right':'left')+';margin:4px 0"><span style="display:inline-block;max-width:80%;background:'+(me?'#2f6bff':'#3a3a66')+';padding:5px 9px;border-radius:10px;text-align:left;word-break:break-word">'+(me?'':'<b style="font-size:11px;opacity:.8">'+esc(m.n)+'</b><br>')+esc(m.m)+'</span></div>';}).join('');
+    if(atEnd||!box.dataset.init){box.scrollTop=box.scrollHeight;box.dataset.init=1;}
+    if(L.length)chSetSeen(CH.w,L[L.length-1].t);chBadge();}).catch(function(){});}
+function chSend(){var i=document.getElementById('chin'),t=i.value.trim().slice(0,120);if(!t||!CH.w||!CH.friends[CH.w])return;i.value='';var key=[save.pid,CH.w].sort().join('_'),now=Date.now();
+  fj('/chat/'+key+'.json',{method:'POST',body:JSON.stringify({f:save.pid,n:String(save.name||'PLAYER').slice(0,12),m:t,t:now})}).then(function(){chLoadMsgs();return fetch(FB_URL+'/inbox/'+CH.w+'/'+save.pid+'.json',{method:'PUT',body:String(now)});}).catch(function(){});}
+chP.addEventListener('click',function(e){var el=e.target.closest('[data-a]');if(!el)return;var a=el.dataset.a,p=el.dataset.p;
+  if(a==='close'){chP.style.display='none';clearInterval(CH.timer);}
+  else if(a==='back'){CH.tab='list';CH.w=null;chRender();chPoll();}
+  else if(a==='search'){CH.tab='search';chRender();}
+  else if(a==='dosearch')chSearch();
+  else if(a==='open'){CH.w=p;CH.tab='chat';chRender();chLoadMsgs();}
+  else if(a==='send')chSend();
+  else if(a==='add'){fj('/req/'+p+'/'+save.pid+'.json',{method:'PUT',body:JSON.stringify({n:String(save.name||'PLAYER').slice(0,12),t:Date.now()})}).then(function(){el.outerHTML='<span>request sent \u2713</span>';}).catch(function(){el.textContent='failed';});}
+  else if(a==='acc'){var nm=CH.reqs[p]?CH.reqs[p].n:'?';Promise.all([fetch(FB_URL+'/fr/'+save.pid+'/'+p+'.json',{method:'PUT',body:JSON.stringify({n:nm,t:Date.now()})}),fetch(FB_URL+'/fr/'+p+'/'+save.pid+'.json',{method:'PUT',body:JSON.stringify({n:String(save.name||'PLAYER').slice(0,12),t:Date.now()})}),fetch(FB_URL+'/req/'+save.pid+'/'+p+'.json',{method:'DELETE'})]).then(chPoll);}
+  else if(a==='rej'){fetch(FB_URL+'/req/'+save.pid+'/'+p+'.json',{method:'DELETE'}).then(chPoll);}
+});
+chBtn.onclick=function(){if(chP.style.display==='flex'){chP.style.display='none';clearInterval(CH.timer);return;}chP.style.display='flex';CH.tab='list';CH.w=null;chRender();chPoll();clearInterval(CH.timer);CH.timer=setInterval(function(){if(CH.tab==='chat')chLoadMsgs();else chPoll();},3000);};
+if(FB_URL){setTimeout(chPoll,4000);setInterval(chPoll,12000);}
 function fbPush(){
   if(!FB_URL||!save.pid||isBanned)return;
-  try{fetch(FB_URL+'/players/'+encodeURIComponent(save.pid)+'.json',{method:'PUT',keepalive:true,body:JSON.stringify({n:String(save.name||'PLAYER').slice(0,12),c:Math.max(0,Math.floor(save.coins||0)),s:Math.floor(save.playSec||0),t:Date.now()})}).then(function(r){fbOk=r.ok;}).catch(function(){fbOk=false;});}catch(e){fbOk=false;}
+  try{fetch(FB_URL+'/players/'+encodeURIComponent(save.pid)+'.json',{method:'PUT',keepalive:true,body:JSON.stringify({n:String(save.name||'PLAYER').slice(0,12),c:Math.max(0,Math.floor(save.coins||0)),s:Math.floor(save.playSec||0),k:save.car|0,p:colorOf(save.car|0),t:Date.now()})}).then(function(r){fbOk=r.ok;}).catch(function(){fbOk=false;});}catch(e){fbOk=false;}
 }
 function fbPull(){
   if(!FB_URL)return;
