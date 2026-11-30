@@ -1,39 +1,67 @@
 <!DOCTYPE html>
 <html>
-<head><meta charset="utf-8"><title>Car Game</title>
-<style>body{margin:0;background:#222;text-align:center;color:#fff;font-family:sans-serif}canvas{background:#444;margin-top:10px}</style>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Car Racer</title>
+<style>body{margin:0;background:#111;color:#fff;font-family:sans-serif;text-align:center}canvas{background:#333;margin-top:8px;max-width:100%;touch-action:none}</style>
 </head>
 <body>
-<h3>Left / Right arrow keys. Avoid the red cars!</h3>
-<canvas id="c" width="300" height="500"></canvas>
+<div>Arrow keys or touch. Space or tap to restart. Best: <span id="b">0</span></div>
+<canvas id="c" width="320" height="520"></canvas>
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d');
-let car={x:130,y:430,w:40,h:60},obs=[],score=0,over=false,keys={};
-document.onkeydown=e=>keys[e.key]=true;
-document.onkeyup=e=>keys[e.key]=false;
-c.ontouchstart=e=>{keys.t=e.touches[0].clientX};
-c.ontouchmove=e=>{keys.t=e.touches[0].clientX};
-function loop(){
-if(over){x.fillStyle='#fff';x.font='28px sans-serif';x.fillText('Game Over: '+score,60,250);x.font='16px sans-serif';x.fillText('Refresh to play again',80,285);return;}
-if(keys.ArrowLeft)car.x-=5;
-if(keys.ArrowRight)car.x+=5;
-if(keys.t!==undefined){car.x=keys.t-c.getBoundingClientRect().left-car.w/2}
-car.x=Math.max(0,Math.min(260,car.x));
-if(Math.random()<0.03)obs.push({x:Math.random()*260,y:-60,w:40,h:60});
-x.clearRect(0,0,300,500);
-x.fillStyle='#0f0';x.fillRect(car.x,car.y,car.w,car.h);
-x.fillStyle='red';
-obs.forEach(o=>{
-o.y+=4+score/500;
-x.fillRect(o.x,o.y,o.w,o.h);
-if(o.x<car.x+car.w&&o.x+o.w>car.x&&o.y<car.y+car.h&&o.y+o.h>car.y)over=true;
+const L=[60,140,220],best=document.getElementById('b');
+let hs=+localStorage.getItem('hs')||0;best.textContent=Math.floor(hs/10);
+let me,cars,score,speed,over,off,tx;
+const cols=['#e74c3c','#f1c40f','#3498db','#9b59b6','#e67e22','#ecf0f1'];
+function reset(){me={x:140,y:430,w:40,h:70};cars=[];score=0;speed=4;over=false;off=0;tx=null}
+function car(px,py,w,h,col){
+x.fillStyle=col;x.beginPath();x.roundRect(px,py,w,h,8);x.fill();
+x.fillStyle='#9ad';x.fillRect(px+6,py+14,w-12,14);
+x.fillRect(px+6,py+h-26,w-12,10);
+x.fillStyle='#000';x.fillRect(px-3,py+8,4,14);x.fillRect(px+w-1,py+8,4,14);
+x.fillRect(px-3,py+h-22,4,14);x.fillRect(px+w-1,py+h-22,4,14);
+}
+document.addEventListener('keydown',e=>{
+if(e.key=='ArrowLeft')me.x-=28;
+if(e.key=='ArrowRight')me.x+=28;
+if(e.key==' '&&over)reset();
 });
-obs=obs.filter(o=>o.y<500);
-score++;
-x.fillStyle='#fff';x.font='16px sans-serif';x.fillText('Score: '+score,10,20);
+function pos(e){const r=c.getBoundingClientRect();return (e.touches[0].clientX-r.left)*c.width/r.width}
+c.addEventListener('touchstart',e=>{if(over){reset();return}tx=pos(e)});
+c.addEventListener('touchmove',e=>{tx=pos(e)});
+c.addEventListener('touchend',()=>{tx=null});
+c.addEventListener('mousedown',()=>{if(over)reset()});
+function loop(){
+x.clearRect(0,0,320,520);
+x.fillStyle='#2a2a2a';x.fillRect(20,0,280,520);
+x.fillStyle='#fff';x.fillRect(18,0,4,520);x.fillRect(298,0,4,520);
+if(!over)off=(off+speed)%60;
+x.fillStyle='#ddd';
+for(let i=-1;i<10;i++){x.fillRect(100,i*60+off,4,30);x.fillRect(180,i*60+off,4,30)}
+if(!over){
+if(tx!==null)me.x+=(tx-me.w/2-me.x)*0.25;
+me.x=Math.max(25,Math.min(295-me.w,me.x));
+if(Math.random()<0.02+speed/600&&(!cars.length||cars[cars.length-1].y>140)){
+cars.push({x:L[Math.floor(Math.random()*3)]-20+Math.random()*10,y:-80,w:40,h:70,c:cols[Math.floor(Math.random()*cols.length)],s:speed*0.5+2})}
+cars.forEach(o=>{o.y+=o.s+speed*0.5;
+if(o.x<me.x+me.w-4&&o.x+o.w>me.x+4&&o.y<me.y+me.h-4&&o.y+o.h>me.y+4){over=true;if(score>hs){hs=score;localStorage.setItem('hs',hs);best.textContent=Math.floor(hs/10)}}});
+cars=cars.filter(o=>o.y<540);
+score++;speed=4+score/300;
+}
+cars.forEach(o=>car(o.x,o.y,o.w,o.h,o.c));
+car(me.x,me.y,me.w,me.h,'#2ecc71');
+x.fillStyle='#fff';x.font='18px sans-serif';x.textAlign='left';
+x.fillText('Score: '+Math.floor(score/10),30,30);
+x.fillText('Speed: '+Math.floor(speed*20)+' km/h',30,52);
+if(over){
+x.fillStyle='rgba(0,0,0,.65)';x.fillRect(20,190,280,130);
+x.fillStyle='#fff';x.textAlign='center';x.font='30px sans-serif';
+x.fillText('CRASH!',160,235);x.font='18px sans-serif';
+x.fillText('Score '+Math.floor(score/10)+'  Best '+Math.floor(hs/10),160,265);
+x.fillText('Space or tap to restart',160,295);
+}
 requestAnimationFrame(loop);
 }
-loop();
+reset();loop();
 </script>
 </body>
 </html>
