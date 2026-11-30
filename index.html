@@ -67,6 +67,16 @@ body.ingarage .hud,body.ingarage #mm,body.ingarage .btn{display:none!important}
 #welcome .wt{font-size:clamp(38px,10vw,84px);font-weight:bold;color:#ff4fa3;text-shadow:0 0 24px #ff4fa3,0 0 6px #fff;margin:14px 0 8px}
 #welcome .wn{font-size:clamp(16px,3.5vw,24px);color:#7fe9ff;min-height:30px;margin-bottom:26px}
 #welcome button{font:bold 24px "Courier New",monospace;padding:14px 46px;border:0;border-radius:12px;background:#ff4fa3;color:#fff;cursor:pointer;box-shadow:0 0 22px #ff4fa3}
+
+#admbtn{position:fixed;left:10px;bottom:10px;z-index:9998;padding:7px 12px;border:2px solid #ffd21f;border-radius:8px;background:#000a;color:#ffd21f;font-weight:bold;font-size:13px;cursor:pointer;display:none}
+#adm{position:fixed;inset:0;z-index:99999;background:#000c;display:none;align-items:center;justify-content:center;font-family:inherit}
+#adm.open{display:flex}
+#admbox{background:#1b1b2a;border:3px solid #ffd21f;border-radius:12px;padding:16px;width:min(92vw,380px);max-height:88vh;overflow:auto;color:#fff;font-size:14px}
+#admbox h3{margin:0 0 8px;color:#ffd21f}#admbox input{width:100%;box-sizing:border-box;padding:8px;margin:4px 0;font-size:16px;border-radius:6px;border:0}
+#admbox button{padding:8px 10px;margin:3px 3px 3px 0;border:0;border-radius:6px;font-weight:bold;background:#ffd21f;cursor:pointer}
+#admmsg{margin:6px 0;color:#7dff9b;word-break:break-all;min-height:18px}
+.rdm{margin-top:8px}.rdm input{width:62%;display:inline-block;box-sizing:border-box;padding:7px;font-size:14px;border-radius:6px;border:0;text-transform:uppercase}
+.rdm button{padding:7px 10px;border:0;border-radius:6px;background:#ffd21f;font-weight:bold}
 </style>
 </head>
 <body>
@@ -89,8 +99,11 @@ body.ingarage .hud,body.ingarage #mm,body.ingarage .btn{display:none!important}
 <div class="cstat" id="cstat"></div><button class="carbtn" id="carbtn"></button>
 <div class="plabel">BODY COLOR</div><div class="swatches" id="swlist"></div>
 <div class="plabel">UPGRADES</div><div id="upglist"></div>
+<div class="plabel">REDEEM GIFT CODE</div><div class="rdm"><input id="rdmin" maxlength="20" autocomplete="off" spellcheck="false" placeholder="BX-XXXX-XXXX-XXX"> <button id="rdbtn">REDEEM</button><div id="rdmsg" style="margin-top:4px;font-size:13px"></div></div>
 <div class="racewrap"><button id="racebtn">RACE ▶</button></div>
 </div></div>
+<button id="admbtn">🔒 ADMIN</button>
+<div id="adm"><div id="admbox"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function(){
@@ -814,7 +827,58 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 window.__dbg={cars:cars,keys:keys};
+
+/* ===== gift codes + hidden admin ===== */
+(function(){
+var PIN='553600',SALT='bx-r0xy-9137';
+function hsh(str){var h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;}
+function chk(a,id){return (hsh(SALT+a+id)%46656).toString(36).toUpperCase().padStart(3,'0');}
+function mk(amount){var a=amount.toString(36).toUpperCase().padStart(4,'0');var id='';var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';for(var i=0;i<4;i++)id+=c[Math.floor(Math.random()*c.length)];return 'BX-'+a+'-'+id+'-'+chk(a,id);}
+function parse(code){var m=/^BX-([0-9A-Z]{4})-([A-Z0-9]{4})-([0-9A-Z]{3})$/.exec(code.trim().toUpperCase());if(!m)return null;if(chk(m[1],m[2])!==m[3])return null;var amt=parseInt(m[1],36);if(!(amt>0))return null;return {amt:amt,key:m[1]+m[2]};}
+var rb=document.getElementById('rdbtn');
+rb.onclick=function(){var msg=document.getElementById('rdmsg');var p=parse(document.getElementById('rdmin').value);
+ if(!p){msg.style.color='#ff8080';msg.textContent='Invalid code';return;}
+ save.used=save.used||[];if(save.used.indexOf(p.key)>=0){msg.style.color='#ff8080';msg.textContent='Code already used on this device';return;}
+ save.used.push(p.key);save.coins+=p.amt;persist();document.getElementById('rdmin').value='';renderGarage();
+ var m2=document.getElementById('rdmsg');m2.style.color='#7dff9b';m2.textContent='+'+p.amt+' coins added! 🪙';};
+var taps=0,tt=null;
+var gt=document.querySelector('#garage .gtitle');
+gt.addEventListener('click',function(){taps++;clearTimeout(tt);tt=setTimeout(function(){taps=0;},1500);if(taps>=5){taps=0;openAdm();}});
+var box=document.getElementById('admbox'),adm=document.getElementById('adm');
+function openAdm(){
+ box.innerHTML='<h3>🔒 Admin</h3><input id="admpin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off"><button id="admgo">ENTER</button><button id="admx">CLOSE</button><div id="admmsg"></div>';
+ adm.classList.add('open');
+ document.getElementById('admx').onclick=closeAdm;
+ document.getElementById('admgo').onclick=function(){if(document.getElementById('admpin').value===PIN)panel();else{document.getElementById('admmsg').style.color='#ff8080';document.getElementById('admmsg').textContent='Wrong PIN';}};
+}
+function closeAdm(){adm.classList.remove('open');box.innerHTML='';}
+function msg(t){document.getElementById('admmsg').textContent=t;}
+function panel(){
+ var h='<h3>🛠 Admin panel</h3><div>Coins: <b id="admc"></b></div><div id="admmsg"></div>'+
+ '<div>Give myself coins</div><input id="admamt" type="number" min="1" placeholder="amount" value="1000"><button id="admadd">ADD COINS</button><button id="admset">SET COINS</button>'+
+ '<div style="margin-top:8px">Cars</div><button id="admall">UNLOCK ALL CARS</button><button id="admlock">LOCK ALL (keep first)</button><div id="admcars"></div>'+
+ '<div style="margin-top:8px">Make gift code (coins)</div><input id="admgc" type="number" min="1" max="1000000" placeholder="coins for friend" value="500"><button id="admmk">MAKE CODE</button>'+
+ '<button id="admx2" style="background:#ccc">CLOSE</button>';
+ box.innerHTML=h;
+ function ref(){document.getElementById('admc').textContent=save.coins;if(typeof renderGarage==='function')renderGarage();
+  var c=document.getElementById('admcars');c.innerHTML='';CAR_DEFS.forEach(function(d,i){var b=document.createElement('button');b.textContent=(save.owned[i]?'✔ ':'🔒 ')+d.name;b.style.background=save.owned[i]?'#7dff9b':'#ffd21f';b.onclick=function(){save.owned[i]=!save.owned[i];if(i===0)save.owned[0]=true;persist();ref();};c.appendChild(b);});}
+ var amt=function(){return Math.max(0,Math.floor(Number(document.getElementById('admamt').value)||0));};
+ document.getElementById('admadd').onclick=function(){save.coins+=amt();persist();ref();msg('Coins added');};
+ document.getElementById('admset').onclick=function(){save.coins=amt();persist();ref();msg('Coins set');};
+ document.getElementById('admall').onclick=function(){for(var i=0;i<save.owned.length;i++)save.owned[i]=true;persist();ref();};
+ document.getElementById('admlock').onclick=function(){for(var i=1;i<save.owned.length;i++)save.owned[i]=false;save.car=0;persist();if(typeof applyPlayer==='function')applyPlayer();ref();};
+ document.getElementById('admmk').onclick=function(){var a=Math.floor(Number(document.getElementById('admgc').value)||0);if(a<1||a>1679615){msg('Enter 1 to 1679615');return;}var c=mk(a);msg('Code for '+a+' coins: '+c+'  (send this to ONE friend)');};
+ document.getElementById('admx2').onclick=closeAdm;
+ ref();
+}
+var ab=document.getElementById('admbtn');ab.onclick=openAdm;
+var wl=document.getElementById('welcome'),gg=document.getElementById('garage');
+setInterval(function(){ab.style.display=(!wl.classList.contains('hide')||gg.classList.contains('open'))?'block':'none';},250);
+window.__bxparse=parse;window.__bxmk=mk;
 })();
+
+})();
+
 </script>
 </body>
 </html>
