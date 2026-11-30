@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Car Game</title>
+<style>body{margin:0;background:#222;text-align:center;color:#fff;font-family:sans-serif}canvas{background:#444;margin-top:10px}</style>
+</head>
+<body>
+<h3>Left / Right arrow keys. Avoid the red cars!</h3>
+<canvas id="c" width="300" height="500"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let car={x:130,y:430,w:40,h:60},obs=[],score=0,over=false,keys={};
+document.onkeydown=e=>keys[e.key]=true;
+document.onkeyup=e=>keys[e.key]=false;
+c.ontouchstart=e=>{keys.t=e.touches[0].clientX};
+c.ontouchmove=e=>{keys.t=e.touches[0].clientX};
+function loop(){
+if(over){x.fillStyle='#fff';x.font='28px sans-serif';x.fillText('Game Over: '+score,60,250);x.font='16px sans-serif';x.fillText('Refresh to play again',80,285);return;}
+if(keys.ArrowLeft)car.x-=5;
+if(keys.ArrowRight)car.x+=5;
+if(keys.t!==undefined){car.x=keys.t-c.getBoundingClientRect().left-car.w/2}
+car.x=Math.max(0,Math.min(260,car.x));
+if(Math.random()<0.03)obs.push({x:Math.random()*260,y:-60,w:40,h:60});
+x.clearRect(0,0,300,500);
+x.fillStyle='#0f0';x.fillRect(car.x,car.y,car.w,car.h);
+x.fillStyle='red';
+obs.forEach(o=>{
+o.y+=4+score/500;
+x.fillRect(o.x,o.y,o.w,o.h);
+if(o.x<car.x+car.w&&o.x+o.w>car.x&&o.y<car.y+car.h&&o.y+o.h>car.y)over=true;
+});
+obs=obs.filter(o=>o.y<500);
+score++;
+x.fillStyle='#fff';x.font='16px sans-serif';x.fillText('Score: '+score,10,20);
+requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
