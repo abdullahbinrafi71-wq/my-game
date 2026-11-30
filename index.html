@@ -1652,8 +1652,30 @@ save.playSec=save.playSec||0;persist();
 var FB_URL='';
 FB_URL=String(FB_URL||'').replace(/\/+$/,'');
 var fbOk=null,fbSrc='';
-function fbPush(){
+// ---------------- BAN SYSTEM (needs FB_URL) ----------------
+var BAN_CODE='6712';
+var banOv=document.createElement('div');banOv.id='banov';
+banOv.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#120006;color:#ff4d5e;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:900 28px Arial Black,Impact,sans-serif;padding:20px';
+banOv.innerHTML='<div style="font-size:64px">\uD83D\uDEAB</div><div>YOU ARE BANNED</div><div style="font:bold 15px Arial;color:#ffb3ba;margin-top:12px;max-width:340px">The admin banned you. You cannot play until the admin unbans you.</div>';
+document.body.appendChild(banOv);
+var isBanned=false;
+function showBan(on){isBanned=on;banOv.style.display=on?'flex':'none';try{if(on)localStorage.setItem('bx_banned',save.pid);else localStorage.removeItem('bx_banned');}catch(e){}}
+function banCheck(){
   if(!FB_URL||!save.pid)return;
+  try{fetch(FB_URL+'/bans/'+encodeURIComponent(save.pid)+'.json').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(o){showBan(!!o);}).catch(function(){});}catch(e){}
+}
+try{if(localStorage.getItem('bx_banned')===save.pid)showBan(true);}catch(e){}
+if(FB_URL){setTimeout(banCheck,1500);setInterval(banCheck,20000);}
+window.__ban={
+  ok:function(c){return String(c).trim()===BAN_CODE;},
+  players:function(cb){if(!FB_URL){cb(null);return;}fetch(FB_URL+'/players.json').then(function(r){return r.json();}).then(function(o){o=o||{};cb(Object.keys(o).map(function(k){return {p:k,n:String(o[k].n||'?'),c:+o[k].c||0};}));}).catch(function(){cb(null);});},
+  bans:function(cb){if(!FB_URL){cb(null);return;}fetch(FB_URL+'/bans.json').then(function(r){return r.json();}).then(function(o){o=o||{};cb(Object.keys(o).map(function(k){return {p:k,n:String(o[k]&&o[k].n||'?')};}));}).catch(function(){cb(null);});},
+  ban:function(p,n,cb){fetch(FB_URL+'/bans/'+encodeURIComponent(p)+'.json',{method:'PUT',body:JSON.stringify({n:String(n).slice(0,12),t:Date.now()})}).then(function(r){cb(r.ok);}).catch(function(){cb(false);});},
+  unban:function(p,cb){fetch(FB_URL+'/bans/'+encodeURIComponent(p)+'.json',{method:'DELETE'}).then(function(r){cb(r.ok);}).catch(function(){cb(false);});},
+  has:function(){return !!FB_URL;}
+};
+function fbPush(){
+  if(!FB_URL||!save.pid||isBanned)return;
   try{fetch(FB_URL+'/players/'+encodeURIComponent(save.pid)+'.json',{method:'PUT',keepalive:true,body:JSON.stringify({n:String(save.name||'PLAYER').slice(0,12),c:Math.max(0,Math.floor(save.coins||0)),s:Math.floor(save.playSec||0),t:Date.now()})}).then(function(r){fbOk=r.ok;}).catch(function(){fbOk=false;});}catch(e){fbOk=false;}
 }
 function fbPull(){
@@ -1725,10 +1747,52 @@ var lbPoll=0;
 function lbOpen(){lbOv.style.display='flex';lbRender();fbPush();fbPull();clearInterval(lbTimer);lbPoll=0;lbTimer=setInterval(function(){if(lbOv.style.display==='none'){clearInterval(lbTimer);return;}lbPoll++;if(FB_URL&&lbPoll%4===0){fbPush();fbPull();}lbRender();},1000);}
 document.getElementById('lbclose').onclick=function(){lbOv.style.display='none';};
 (function(){var b=document.createElement('button');b.id='lbbtn';b.textContent='\uD83C\uDFC6 LEADERBOARD';
- b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:9998;padding:7px 12px;border:2px solid #ffd21f;border-radius:8px;background:#000a;color:#ffd21f;font-weight:bold;font-size:13px;cursor:pointer;display:none';
+ b.style.cssText='position:fixed;right:356px;bottom:10px;z-index:9998;padding:7px 12px;border:2px solid #ffd21f;border-radius:8px;background:#000a;color:#ffd21f;font-weight:bold;font-size:13px;cursor:pointer;display:none';
  b.onclick=lbOpen;document.body.appendChild(b);
  var wl2=document.getElementById('welcome'),gg2=document.getElementById('garage');
  setInterval(function(){b.style.display=(!wl2.classList.contains('hide')||gg2.classList.contains('open'))?'block':'none';},250);})();
+
+(function(){
+var btn=document.createElement('button');btn.id='banbtn';btn.textContent='\uD83D\uDEAB BAN';
+btn.style.cssText='position:fixed;top:96px;right:356px;z-index:9998;padding:6px 10px;border:2px solid #ff4d5e;border-radius:8px;background:#000a;color:#ff4d5e;font-weight:bold;font-size:12px;cursor:pointer;display:none';
+var st=document.createElement('style');st.textContent='@media (max-width:700px){#banbtn{right:10px!important;top:84px!important}#lbbtn{right:10px!important;bottom:calc(56% + 10px)!important}}#banpanel{position:fixed;inset:0;z-index:100000;background:#000c;display:none;align-items:center;justify-content:center;font-family:Arial,sans-serif}#banpanel.open{display:flex}#banbox{background:#1b1b2a;border:3px solid #ff4d5e;border-radius:12px;padding:16px;width:min(92vw,380px);max-height:88vh;overflow:auto;color:#fff;font-size:14px}#banbox h3{margin:0 0 8px;color:#ff4d5e}#banbox input{width:100%;box-sizing:border-box;padding:8px;margin:4px 0;font-size:16px;border-radius:6px;border:0}#banbox button{padding:8px 10px;margin:3px 3px 3px 0;border:0;border-radius:6px;font-weight:bold;background:#ffd21f;cursor:pointer}';
+document.head.appendChild(st);
+var pn=document.createElement('div');pn.id='banpanel';var bx=document.createElement('div');bx.id='banbox';pn.appendChild(bx);
+document.body.appendChild(btn);document.body.appendChild(pn);
+function close(){pn.classList.remove('open');bx.innerHTML='';}
+function say(t,bad){var m=document.getElementById('banmsg');if(m){m.style.color=bad?'#ff8080':'#7dff9b';m.textContent=t;}}
+function open(){
+ bx.innerHTML='<h3>\uD83D\uDEAB Ban panel</h3><input id="banpin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off"><button id="bango">ENTER</button><button id="banx">CLOSE</button><div id="banmsg"></div>';
+ pn.classList.add('open');document.getElementById('banx').onclick=close;
+ document.getElementById('bango').onclick=function(){if(window.__ban&&__ban.ok(document.getElementById('banpin').value))show();else say('Wrong PIN',1);};
+}
+function show(){
+ bx.innerHTML='<h3>\uD83D\uDEAB Ban panel</h3><div id="banmsg"></div><div id="banl" style="font-size:13px">Loading...</div><button id="banref">REFRESH</button><button id="banx2" style="background:#ccc">CLOSE</button>';
+ document.getElementById('banx2').onclick=close;document.getElementById('banref').onclick=show;
+ var L=document.getElementById('banl');
+ if(!__ban.has()){L.textContent='Ban needs the Firebase setup (FB_URL in the code). Not set up yet.';return;}
+ __ban.bans(function(B){__ban.players(function(P){
+  L.innerHTML='';if(!P||!B){L.textContent='Cannot reach server. Check internet / Firebase.';return;}
+  var bs={};B.forEach(function(x){bs[x.p]=1;});
+  var tb=document.createElement('div');tb.innerHTML='<div style="margin:2px 0">Type player name to ban:</div><input id="bannm" maxlength="12" placeholder="player name" autocomplete="off" style="text-transform:uppercase"><button id="bannmgo" style="background:#ff4d5e;color:#fff">BAN</button>';L.appendChild(tb);
+  document.getElementById('bannmgo').onclick=function(){
+   var q=document.getElementById('bannm').value.trim().toUpperCase();if(!q){say('Type a name first',1);return;}
+   var hit=P.filter(function(x){return x.n.toUpperCase()===q;});
+   if(!hit.length){say('No player named '+q+' found. Check the spelling (or pick from the list below).',1);return;}
+   var left=hit.length,okAll=true;hit.forEach(function(x){__ban.ban(x.p,x.n,function(ok){okAll=okAll&&ok;if(--left===0){show();setTimeout(function(){say(okAll?q+' banned forever'+(hit.length>1?' ('+hit.length+' accounts)':''):'Failed',!okAll);},400);}});});
+  };
+  if(B.length){var t=document.createElement('div');t.textContent='BANNED (tap to unban):';t.style.margin='6px 0 2px';L.appendChild(t);}
+  B.forEach(function(x){var b=document.createElement('button');b.textContent='\u2705 UNBAN '+x.n;b.style.background='#7dff9b';b.onclick=function(){__ban.unban(x.p,function(ok){show();setTimeout(function(){say(ok?x.n+' unbanned':'Failed',!ok);},400);});};L.appendChild(b);});
+  var t2=document.createElement('div');t2.textContent='PLAYERS (tap to ban forever):';t2.style.margin='8px 0 2px';L.appendChild(t2);
+  var pl=P.filter(function(x){return !bs[x.p];}).sort(function(a,b){return b.c-a.c;});
+  pl.forEach(function(x){var b=document.createElement('button');b.textContent='\uD83D\uDEAB '+x.n+' ('+x.c+')';b.onclick=function(){__ban.ban(x.p,x.n,function(ok){show();setTimeout(function(){say(ok?x.n+' banned forever':'Failed',!ok);},400);});};L.appendChild(b);});
+  if(!pl.length)L.appendChild(document.createTextNode('No players yet'));
+ });});
+}
+btn.onclick=open;
+var w2=document.getElementById('welcome'),g2=document.getElementById('garage');
+setInterval(function(){btn.style.display=(g2.classList.contains('open'))?'block':'none';},250);
+})();
 window.__bx={liveStart:liveStart,liveList:liveList,liveOn:function(){return live.on;},liveErr:function(){return live.err;},watch:watchStart,stop:watchStop};
 
 requestAnimationFrame(frame);
@@ -1777,6 +1841,7 @@ function panel(){
  document.getElementById('admlock').onclick=function(){for(var i=1;i<save.owned.length;i++)save.owned[i]=false;save.car=0;persist();if(typeof applyPlayer==='function')applyPlayer();ref();};
  document.getElementById('admmk').onclick=function(){var a=Math.floor(Number(document.getElementById('admgc').value)||0);if(a<1||a>1679615){msg('Enter 1 to 1679615');return;}var c=mk(a);msg('Code for '+a+' coins: '+c+'  (send this to ONE friend)');};
  document.getElementById('admx2').onclick=closeAdm;
+
  ref();
  if(window.__bx){__bx.liveStart();var li=setInterval(function(){var el=document.getElementById('admlist');if(!el){clearInterval(li);return;}var st=document.getElementById('admlive');var L=__bx.liveList();st.textContent=__bx.liveErr()||(__bx.liveOn()?'Live view ON. Players show up within ~15 seconds of being online.':'Starting live view...');el.innerHTML='';if(!L.length&&__bx.liveOn())el.textContent='No players online right now';L.forEach(function(p){var b=document.createElement('button');b.textContent='👁 '+p.name+' · '+p.kind;b.onclick=function(){closeAdm();__bx.watch(p.pid);};el.appendChild(b);});},1000);}
 }
