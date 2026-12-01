@@ -1653,7 +1653,7 @@ var FB_URL='https://bloxity-street-default-rtdb.firebaseio.com';
 FB_URL=String(FB_URL||'').replace(/\/+$/,'');
 var fbOk=null,fbSrc='';
 // ---------------- BAN SYSTEM (needs FB_URL) ----------------
-var BAN_CODE='6712';
+var BAN_CODE='0090';
 var banOv=document.createElement('div');banOv.id='banov';
 banOv.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#120006;color:#ff4d5e;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:900 28px Arial Black,Impact,sans-serif;padding:20px';
 banOv.innerHTML='<div style="font-size:64px">\uD83D\uDEAB</div><div>YOU ARE BANNED</div><div style="font:bold 15px Arial;color:#ffb3ba;margin-top:12px;max-width:340px">The admin banned you. You cannot play until the admin unbans you.</div>';
@@ -1900,7 +1900,7 @@ window.__dbg={cars:cars,keys:keys,get state(){return state;},get online(){return
 
 /* ===== gift codes + hidden admin ===== */
 (function(){
-var PIN='553600',SALT='bx-r0xy-9137';
+var PIN='0080',SALT='bx-r0xy-9137';
 function hsh(str){var h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;}
 function chk(a,id){return (hsh(SALT+a+id)%46656).toString(36).toUpperCase().padStart(3,'0');}
 function mk(amount){var a=amount.toString(36).toUpperCase().padStart(4,'0');var id='';var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';for(var i=0;i<4;i++)id+=c[Math.floor(Math.random()*c.length)];return 'BX-'+a+'-'+id+'-'+chk(a,id);}
