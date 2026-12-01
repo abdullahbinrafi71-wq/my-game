@@ -1156,7 +1156,14 @@ openGarage();
 
 // ===== ONLINE (peer to peer, up to 5 players) =====
 var online=null,MAXP=5,ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+// ==================================================================
+// OPTIONAL BUT NEEDED FOR VOICE ON MOBILE DATA: your own free TURN server (relay).
+// Get it free from metered.ca (see the steps file), then paste the 3 values here.
+// Leave '' if you do not have it yet.
+// ==================================================================
+var MY_TURN={urls:'',username:'',credential:''};
 var ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]};
+if(MY_TURN.urls&&MY_TURN.username){var tu=MY_TURN.urls.split(',').map(function(s){return s.trim();}).filter(Boolean);ICE.iceServers.unshift({urls:tu,username:MY_TURN.username,credential:MY_TURN.credential});}
 var elLobby=document.getElementById('lobby'),elOnMsg=document.getElementById('onmsg');
 function onMsg(t){elOnMsg.textContent=t||'';}
 function myInfo(){return {name:save.name||'PLAYER',style:CAR_DEFS[save.car].style,color:colorOf(save.car)};}
@@ -1740,7 +1747,10 @@ chBtn.onclick=function(){if(chP.style.display==='flex'){chP.style.display='none'
 if(FB_URL){setTimeout(chPoll,4000);setInterval(chPoll,12000);}
 // ---------------- VOICE CALL between friends (PeerJS audio, needs FB_URL) ----------------
 var VC={peer:null,call:null,inc:null,stream:null,muted:false,tm:0};
-var vAud=document.createElement('audio');vAud.autoplay=true;vAud.playsInline=true;document.body.appendChild(vAud);
+var vAud=document.createElement('audio');vAud.autoplay=true;vAud.playsInline=true;vAud.setAttribute('playsinline','');vAud.setAttribute('webkit-playsinline','');vAud.style.display='none';document.body.appendChild(vAud);
+var SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+function vUnlock(){try{vAud.muted=false;vAud.src=SIL;var p=vAud.play();if(p&&p.catch)p.catch(function(){});}catch(e){}try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){window.__vac=window.__vac||new AC();if(window.__vac.state==='suspended')window.__vac.resume();}}catch(e){}}
+function vPlay(rs){try{vAud.srcObject=rs;vAud.muted=false;vAud.volume=1;var p=vAud.play();if(p&&p.then){p.catch(function(){var sp=vbar.querySelector('span');var b=document.createElement('button');b.textContent='\uD83D\uDD0A TAP TO HEAR';b.style.cssText='border:0;border-radius:6px;padding:6px 9px;font-weight:bold;background:#ffd21f;color:#111';b.onclick=function(){vAud.play();b.remove();};vbar.appendChild(b);});}}catch(e){}}
 var vbar=document.createElement('div');vbar.id='vbar';
 vbar.style.cssText='position:fixed;left:58px;bottom:56px;z-index:9997;display:none;align-items:center;gap:6px;background:#000d;border:2px solid #7dff9b;border-radius:10px;padding:5px 8px;color:#fff;font:bold 13px Arial,sans-serif;max-width:calc(100vw - 70px);flex-wrap:wrap';
 document.body.appendChild(vbar);
@@ -1750,29 +1760,33 @@ function vEnd(msg){clearTimeout(VC.tm);try{if(VC.call)VC.call.close();}catch(e){
   if(VC.stream)VC.stream.getTracks().forEach(function(t){t.stop();});VC.call=null;VC.inc=null;VC.stream=null;VC.muted=false;vAud.srcObject=null;
   if(msg)vSay(msg);else vbar.style.display='none';}
 function vMic(){return navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}):Promise.reject(new Error('nomic'));}
-function vMicErr(){vEnd('Microphone blocked or not found. Allow the mic in your browser settings (lock icon near the address), then try again.');}
+function vMicErr(e){var nmx=' ['+((e&&e.name)||'error')+']';if(!window.isSecureContext){vEnd('Voice needs the https:// site link (not a file or http link).'+nmx);return;}vEnd('Microphone problem'+nmx+'. Allow the mic: tap the lock icon near the address bar > Permissions > Microphone > Allow, then try again.');}
 function vActive(call,name){VC.call=call;VC.inc=null;clearTimeout(VC.tm);
-  function draw(){vbar.style.display='flex';vbar.style.borderColor='#7dff9b';vbar.innerHTML='<span>\uD83C\uDF99 '+esc(name)+'</span>'+vBtn('vmute',VC.muted?'\uD83D\uDD07 UNMUTE':'\uD83C\uDF99 MUTE',VC.muted?'#ffd21f':'#ddd')+vBtn('vhang','HANG UP','#ff4d5e');
+  function draw(){vbar.style.display='flex';vbar.style.borderColor='#7dff9b';vbar.innerHTML='<span>\uD83C\uDF99 '+esc(name)+'</span><small id="vst" style="opacity:.8"></small>'+vBtn('vmute',VC.muted?'\uD83D\uDD07 UNMUTE':'\uD83C\uDF99 MUTE',VC.muted?'#ffd21f':'#ddd')+vBtn('vhang','HANG UP','#ff4d5e');
     document.getElementById('vmute').onclick=function(){VC.muted=!VC.muted;if(VC.stream)VC.stream.getAudioTracks().forEach(function(t){t.enabled=!VC.muted;});draw();};
     document.getElementById('vhang').onclick=function(){vEnd();};}
   draw();
-  call.on('stream',function(rs){vAud.srcObject=rs;var p=vAud.play();if(p&&p.catch)p.catch(function(){});});
+  call.on('stream',function(rs){vPlay(rs);});
+  var pcw=0;(function watch(){var pc=call.peerConnection;if(!pc){if(pcw++<40&&VC.call===call)setTimeout(watch,250);return;}pc.addEventListener('iceconnectionstatechange',function(){if(VC.call!==call)return;var vs=document.getElementById('vst');if(vs)vs.textContent=pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed'?'':'('+pc.iceConnectionState+')';if(pc.iceConnectionState==='failed')vEnd('Could not connect. Your network blocks direct voice. It needs a TURN server (see setup).');});})();
   call.on('close',function(){if(VC.call===call)vEnd('Call ended');});call.on('error',function(){if(VC.call===call)vEnd('Call failed');});
   VC.tm=setTimeout(function(){if(VC.call===call&&!vAud.srcObject)vEnd("Could not connect. Some networks block voice (no private server).");},25000);}
 function vInit(){if(VC.peer||!FB_URL||!save.pid||typeof Peer==='undefined')return;
   try{VC.peer=new Peer('bxv-'+save.pid,{config:ICE,debug:0});}catch(e){return;}
-  VC.peer.on('error',function(){});
+  VC.peer.on('error',function(e){if(e&&e.type==='unavailable-id'){try{VC.peer.destroy();}catch(x){}VC.peer=null;setTimeout(vInit,8000);}});
+  VC.peer.on('disconnected',function(){try{if(VC.peer&&!VC.peer.destroyed)VC.peer.reconnect();}catch(e){}});
   VC.peer.on('call',function(call){var pid=String(call.peer).slice(4);var f=CH.friends[pid];
     if(!f||isBanned||VC.call||VC.inc){try{call.close();}catch(e){}return;}
-    VC.inc=call;vbar.style.display='flex';vbar.style.borderColor='#ffd21f';vbar.innerHTML='<span>\uD83D\uDCDE '+esc(f.n)+' is calling</span>'+vBtn('vans','ANSWER','#7dff9b')+vBtn('vdec','DECLINE','#ff4d5e');
+    VC.inc=call;try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300]);}catch(e){}vbar.style.display='flex';vbar.style.borderColor='#ffd21f';vbar.innerHTML='<span>\uD83D\uDCDE '+esc(f.n)+' is calling</span>'+vBtn('vans','ANSWER','#7dff9b')+vBtn('vdec','DECLINE','#ff4d5e');
     document.getElementById('vdec').onclick=function(){vEnd();};
     call.on('close',function(){if(VC.inc===call)vEnd('Missed call');});
-    document.getElementById('vans').onclick=function(){vMic().then(function(st){VC.stream=st;call.answer(st);vActive(call,f.n);}).catch(vMicErr);};
+    document.getElementById('vans').onclick=function(){vUnlock();vMic().then(function(st){VC.stream=st;call.answer(st);vActive(call,f.n);}).catch(vMicErr);};
     VC.tm=setTimeout(function(){if(VC.inc===call)vEnd('Missed call');},30000);});}
-function vCall(pid){var f=CH.friends[pid];if(!f)return;if(VC.call||VC.inc){vSay('Already in a call',1);return;}if(!VC.peer)vInit();if(!VC.peer){vSay('Voice needs internet. Reload the page.',1);return;}
+function vCall(pid){var f=CH.friends[pid];if(!f)return;vUnlock();if(VC.call||VC.inc){vSay('Already in a call',1);return;}if(!VC.peer)vInit();if(!VC.peer){vSay('Voice needs internet. Reload the page.',1);return;}if(!VC.peer.open){vKeep();vSay('Voice server not connected yet. Wait 5 seconds and try again.',1);return;}
   vSay('Calling '+f.n+'... (they must have the game open)');
   vMic().then(function(st){VC.stream=st;var call=VC.peer.call('bxv-'+pid,st);if(!call){vEnd('Cannot start call');return;}vActive(call,f.n);vbar.querySelector('span').textContent='\uD83D\uDCDE Calling '+f.n+'...';call.on('stream',function(){var s=vbar.querySelector('span');if(s)s.textContent='\uD83C\uDF99 '+f.n;});}).catch(vMicErr);}
-if(FB_URL)setTimeout(vInit,5000);
+function vKeep(){if(!FB_URL)return;if(!VC.peer||VC.peer.destroyed){VC.peer=null;vInit();return;}if(VC.peer.disconnected){try{VC.peer.reconnect();}catch(e){}}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')vKeep();});
+if(FB_URL){setTimeout(vInit,5000);setInterval(vKeep,10000);}
 
 function fbPush(){
   if(!FB_URL||!save.pid||isBanned)return;
